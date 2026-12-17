@@ -32,6 +32,7 @@
     }
 
     * { box-sizing: border-box; min-width: 0; }
+    [hidden] { display: none !important; }
     html { min-width: 320px; background: var(--bg); scroll-behavior: smooth; }
     body {
       margin: 0;
@@ -191,6 +192,35 @@
     .report-empty strong { color: #dce4ef; font-size: 14px; font-weight: 600; }
     .report-empty p { max-width: 280px; margin: 7px 0 0; font-size: 12px; }
     .report-content[hidden], .report-empty[hidden] { display: none; }
+    .validation-state {
+      padding: 18px; border: 1px solid rgba(245,158,11,.24); border-radius: 14px;
+      color: #d7dce4; background: rgba(245,158,11,.055);
+    }
+    .validation-state[hidden], .barcode-result[hidden], .ocr-panel[hidden] { display: none; }
+    .validation-state h3 { margin: 0; color: #ffe0aa; font-size: 15px; line-height: 1.35; }
+    .validation-state p { margin: 8px 0 14px; color: #b7c0ce; font-size: 12px; }
+    .validation-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .barcode-result {
+      padding: 18px; border: 1px solid rgba(132,169,255,.2); border-radius: 14px;
+      color: #d7dce4; background: rgba(132,169,255,.045);
+    }
+    .barcode-result h3 { margin: 0; color: #e4ecff; font-size: 15px; }
+    .barcode-result p { margin: 8px 0 14px; color: #b7c0ce; font-size: 12px; }
+    .decoded-code {
+      display: block; margin-top: 12px; padding: 12px; border: 1px solid var(--line);
+      border-radius: 10px; color: #e8efff; background: rgba(0,0,0,.2);
+      font: 600 13px/1.5 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow-wrap: anywhere;
+    }
+    .ocr-panel { margin-top: 17px; }
+    .ocr-panel h3 { margin: 0 0 8px; color: #dfe7f1; font-size: 12px; font-weight: 620; }
+    .ocr-text {
+      max-height: 220px; overflow: auto; margin: 0; padding: 12px;
+      border: 1px solid var(--line); border-radius: 11px; color: #c0cbd9;
+      background: rgba(4,8,14,.32); white-space: pre-wrap; overflow-wrap: anywhere;
+      font: 11px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .ocr-text mark { border-radius: 3px; color: #f5f8fc; background: rgba(245,158,11,.3); }
     .product-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin: 0 0 18px; }
     .product-name { margin: 0; color: #edf2f8; font-size: clamp(17px, 2.2vw, 21px); line-height: 1.25; letter-spacing: -.035em; font-weight: 650; }
     .product-source { margin: 5px 0 0; color: #8f9caf; font-size: 11px; }
@@ -350,6 +380,10 @@
                 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h2l1.2-1.5h4.6L13.5 5h2A1.5 1.5 0 0 1 17 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10.5" r="3" stroke="currentColor" stroke-width="1.4"/></svg>
                 <span id="camera-button-label">Open camera</span>
               </button>
+              <button class="button ghost" id="capture-button" type="button" hidden>
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h2l1.2-1.5h4.6L13.5 5h2A1.5 1.5 0 0 1 17 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10.5" r="3" stroke="currentColor" stroke-width="1.4"/></svg>
+                Capture label
+              </button>
               <button class="button ghost" id="upload-button" type="button">
                 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 13V4m0 0L6.7 7.3M10 4l3.3 3.3M4 12.5v2A1.5 1.5 0 0 0 5.5 16h9a1.5 1.5 0 0 0 1.5-1.5v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 Upload label
@@ -403,15 +437,32 @@
               <strong>A little more label clarity.</strong>
               <p>Scan a barcode, add a label photo, or try one of the sample products to see your report.</p>
             </div>
+            <section class="validation-state" id="validation-state" role="alert" hidden>
+              <h3>No Barcode or Nutrition Label Detected</h3>
+              <p>This looks like a general photo rather than a food package, barcode, or ingredient label. Point your camera at a product barcode/nutrition panel, upload a clear label photo, or test with the 1-click samples below.</p>
+              <div class="validation-actions">
+                <button class="button" id="try-another-photo" type="button">Try Another Photo</button>
+                <button class="button primary" id="validation-sample" type="button">Test Sample Scan</button>
+              </div>
+            </section>
+            <section class="barcode-result" id="barcode-result" aria-live="polite" hidden>
+              <h3 id="barcode-result-title">Barcode detected</h3>
+              <span class="decoded-code" id="decoded-code"></span>
+              <p id="barcode-result-message"></p>
+              <div class="validation-actions">
+                <button class="button" id="barcode-upload" type="button">Scan ingredient panel</button>
+                <button class="button primary" id="barcode-sample" type="button">Test Sample Scan</button>
+              </div>
+            </section>
             <div class="report-content" id="report-content" hidden>
               <div class="product-heading">
                 <div>
                   <h3 class="product-name" id="product-name"></h3>
                   <p class="product-source" id="product-source"></p>
                 </div>
-                <div class="grade" id="product-grade" aria-label="Product grade"><span id="grade-letter">—</span><small>Grade</small></div>
+                <div class="grade" id="product-grade" aria-label="Product grade"><span id="grade-letter">—</span><small id="grade-caption">Grade</small></div>
               </div>
-              <div class="score-row" aria-label="Ingredient balance score">
+              <div class="score-row" id="score-row" aria-label="Ingredient balance score">
                 <div class="score-track"><div class="score-fill" id="score-fill"></div></div>
                 <span class="score-copy" id="score-copy">— / 100</span>
               </div>
@@ -423,6 +474,10 @@
               </div>
               <div class="findings-head"><h3>What we noticed</h3><span class="finding-count" id="finding-count"></span></div>
               <div class="finding-list" id="finding-list"></div>
+              <section class="ocr-panel" id="ocr-panel" hidden>
+                <h3>Text read from your photo</h3>
+                <pre class="ocr-text" id="ocr-text"></pre>
+              </section>
               <p class="disclaimer">A helpful guide, not medical advice. Ingredient and nutrient thresholds are simplified for everyday comparison.</p>
             </div>
           </section>
@@ -468,8 +523,12 @@
       { key: "sugar", label: "Added sugar", pattern: /\b(sugar|sucrose|glucose syrup|corn syrup|dextrose|maltodextrin|fructose|invert syrup|high[- ]fructose)\b/i, level: "medium", advice: "Look for added sugars among the first ingredients; compare the nutrition panel per serving." },
       { key: "palm", label: "Palm oil / saturated fats", pattern: /\b(palm oil|palmolein|partially hydrogenated|hydrogenated oil|shortening|trans fat)\b/i, level: "medium", advice: "This product lists palm or hydrogenated oil. Check the saturated and trans fat values on the label." },
       { key: "sodium", label: "High sodium", pattern: /\b(salt|sodium chloride|monosodium glutamate|msg|sodium bicarbonate)\b/i, level: "medium", advice: "Salt or sodium ingredients are present. The nutrition panel gives a better sense of the amount." },
-      { key: "preservatives", label: "Preservatives / additives", pattern: /\b(sodium benzoate|potassium sorbate|sorbate|benzoate|bha|bht|sodium nitrite|sodium nitrate|calcium propionate|artificial preservative)\b/i, level: "low", advice: "A preservative or additive is listed. Its presence alone does not determine overall safety." },
+      { key: "preservatives", label: "Preservatives / additives", pattern: /\b(?:sodium benzoate|potassium sorbate|sorbate|benzoate|bha|bht|sodium nitrite|sodium nitrate|calcium propionate|artificial preservative|(?:ins|e)\s*[-:]?\s*\d{3,4}[a-z]?)\b/i, level: "low", advice: "A preservative or additive is listed. Its presence alone does not determine overall safety." },
       { key: "artificial", label: "Artificial colours or flavours", pattern: /\b(artificial colour|artificial color|artificial flavour|artificial flavor|tartrazine|sunset yellow|allura red|brilliant blue|aspartame|acesulfame|sucralose)\b/i, level: "low", advice: "A synthetic colour, flavour, or sweetener is listed; consider your personal preferences." }
+    ];
+    const labelKeywords = [
+      "ingredients?", "nutrition", "calories", "energy", "protein", "carbohydrates?", "sugars?", "sodium", "salt", "total fat", "saturated fat", "trans fat",
+      "fssai", "net\\s*wt", "serving", "contains", "preservatives?", "flavou?r", "oils?", "per\\s*100\\s*(?:g|ml)", "allergen"
     ];
     const allergens = [
       ["Milk", /\b(milk|whey|casein|lactose|butter|cream)\b/i],
@@ -480,6 +539,12 @@
       ["Egg", /\b(egg|albumin)\b/i],
       ["Sesame", /\b(sesame|tahini)\b/i],
       ["Fish / shellfish", /\b(fish|anchovy|shrimp|crab|shellfish)\b/i]
+    ];
+    const ocrHighlightPatterns = [
+      ...riskRules.map((rule) => rule.pattern),
+      ...allergens.map(([, pattern]) => pattern),
+      /\b(?:ingredients?|nutrition|calories|energy|protein|carbohydrates?|sugars?|sodium|salt|total fat|saturated fat|trans fat|fssai|net\s*wt|serving|contains|preservatives?|flavou?r|oils?|allergen)\b/i,
+      /\b(?:\d+(?:[.,]\d+)?\s*(?:kcal|calories?|kj|g|mg|mcg|µg))\b/i
     ];
     let activeStream = null;
     let html5Scanner = null;
@@ -514,6 +579,111 @@
       if (value === null || !Number.isFinite(value)) return "Not listed";
       return `${Number(value.toFixed(decimals))}${unit}`;
     }
+    function validateLabelText(text) {
+      const matched = labelKeywords.filter((source) => new RegExp(`\\b(?:${source})\\b`, "i").test(text));
+      return { valid: matched.length >= 2, matched };
+    }
+    function extractOcrNutrition(text) {
+      const value = (pattern, target = "g") => {
+        const match = text.match(pattern);
+        if (!match) return null;
+        const parsed = Number(match[1].replace(",", "."));
+        if (!Number.isFinite(parsed)) return null;
+        const unit = (match[2] || "").toLowerCase();
+        if (target === "mg" && unit === "g") return parsed * 1000;
+        if (target === "g" && unit === "mg") return parsed / 1000;
+        return parsed;
+      };
+      return {
+        sugar: value(/\b(?:total\s+)?sugars?\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*(mg|g)?\b/i),
+        sodium: value(/\bsodium\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*(mg|g)?\b/i, "mg"),
+        satfat: value(/\b(?:saturated\s+fat|sat\.?\s*fat)\s*[:\-]?\s*(\d+(?:[.,]\d+)?)\s*(mg|g)?\b/i)
+      };
+    }
+    function renderHighlightedText(text) {
+      const ranges = [];
+      ocrHighlightPatterns.forEach((pattern) => {
+        const globalPattern = new RegExp(pattern.source, `${pattern.flags.replace("g", "")}g`);
+        for (const match of text.matchAll(globalPattern)) {
+          if (match[0]) ranges.push([match.index, match.index + match[0].length]);
+        }
+      });
+      ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+      const merged = [];
+      ranges.forEach(([start, end]) => {
+        const previous = merged[merged.length - 1];
+        if (previous && start <= previous[1]) previous[1] = Math.max(previous[1], end);
+        else merged.push([start, end]);
+      });
+      const node = byId("ocr-text");
+      node.replaceChildren();
+      let cursor = 0;
+      merged.forEach(([start, end]) => {
+        if (start > cursor) node.append(document.createTextNode(text.slice(cursor, start)));
+        const mark = document.createElement("mark");
+        mark.textContent = text.slice(start, end);
+        node.append(mark);
+        cursor = end;
+      });
+      if (cursor < text.length) node.append(document.createTextNode(text.slice(cursor)));
+    }
+    function hideReportViews() {
+      byId("report-empty").hidden = true;
+      byId("report-content").hidden = true;
+      byId("validation-state").hidden = true;
+      byId("barcode-result").hidden = true;
+    }
+    function showValidationState() {
+      hideReportViews();
+      byId("validation-state").hidden = false;
+      byId("report-title").textContent = "Let’s get a clearer scan";
+      setStatus("No barcode or recognizable nutrition label found in this photo.", "error");
+    }
+    function showBarcodeResult(code, format, message, title = "Barcode detected") {
+      hideReportViews();
+      byId("report-title").textContent = "Barcode lookup";
+      byId("barcode-result-title").textContent = title;
+      byId("decoded-code").textContent = `${format}: ${code}`;
+      byId("barcode-result-message").textContent = message;
+      byId("barcode-result").hidden = false;
+      setStatus(message, "error");
+    }
+    function normalizeBarcode(rawValue, rawFormat) {
+      const code = String(rawValue || "").replace(/\s/g, "");
+      const format = String(rawFormat || "").toLowerCase().replace(/[-\s]/g, "_");
+      const formatNames = {
+        ean_13: "EAN-13", ean13: "EAN-13", ean_8: "EAN-8", ean8: "EAN-8",
+        upc_a: "UPC-A", upca: "UPC-A", upc_e: "UPC-E", upce: "UPC-E",
+        code_128: "Code 128", code128: "Code 128"
+      };
+      const label = formatNames[format];
+      if (!label || !/^\d{8,14}$/.test(code)) return null;
+      if (label === "EAN-13" && (code.length !== 13 || !hasValidCheckDigit(code))) return null;
+      if (label === "EAN-8" && (code.length !== 8 || !hasValidCheckDigit(code))) return null;
+      if (label === "UPC-A" && (code.length !== 12 || !hasValidCheckDigit(code))) return null;
+      if (label === "UPC-E" && (code.length !== 8 || !isValidUpcE(code))) return null;
+      if (label === "Code 128" && (code.length < 8 || code.length > 14)) return null;
+      return { code, format: label };
+    }
+    function hasValidCheckDigit(code) {
+      const digits = [...code].map(Number);
+      const check = digits.pop();
+      const sum = digits.reverse().reduce((total, digit, index) => total + digit * (index % 2 === 0 ? 3 : 1), 0);
+      return (10 - (sum % 10)) % 10 === check;
+    }
+    function isValidUpcE(code) {
+      const numberSystem = code[0];
+      const body = code.slice(1, 7);
+      if (!["0", "1"].includes(numberSystem)) return false;
+      const last = body[5];
+      let expanded;
+      if (last === "0" || last === "1" || last === "2") expanded = `${numberSystem}${body.slice(0, 2)}${last}0000${body.slice(2, 5)}`;
+      else if (last === "3") expanded = `${numberSystem}${body.slice(0, 3)}00000${body.slice(3, 5)}`;
+      else if (last === "4") expanded = `${numberSystem}${body.slice(0, 4)}00000${body[4]}`;
+      else expanded = `${numberSystem}${body.slice(0, 5)}0000${last}`;
+      const upca = expanded + code[7];
+      return hasValidCheckDigit(upca);
+    }
     function analyze(product) {
       const text = product.ingredients || "";
       const nutrition = product.nutrition || {};
@@ -521,13 +691,14 @@
       const sugar = nutrition.sugar;
       const sodium = nutrition.sodium;
       const satfat = nutrition.satfat;
-      if (typeof sugar === "number" && sugar >= 10 && !findings.some((f) => f.key === "sugar")) {
+      const nutritionComparable = product.nutritionBasis !== "unknown";
+      if (nutritionComparable && typeof sugar === "number" && sugar >= 10 && !findings.some((f) => f.key === "sugar")) {
         findings.push({ key: "sugar-amount", label: "High sugar per 100g", level: sugar >= 22.5 ? "high" : "medium", advice: "This amount reaches common high-sugar thresholds per 100g. Check the serving size before comparing." });
       }
-      if (typeof sodium === "number" && sodium >= 600 && !findings.some((f) => f.key === "sodium")) {
+      if (nutritionComparable && typeof sodium === "number" && sodium >= 600 && !findings.some((f) => f.key === "sodium")) {
         findings.push({ key: "sodium-amount", label: "High sodium per 100g", level: sodium >= 1200 ? "high" : "medium", advice: "This amount is relatively high per 100g. Compare the sodium in a portion with your daily needs." });
       }
-      if (typeof satfat === "number" && satfat >= 5) {
+      if (nutritionComparable && typeof satfat === "number" && satfat >= 5) {
         findings.push({ key: "satfat", label: "Higher saturated fat", level: satfat >= 10 ? "high" : "medium", advice: "Saturated fat is at least 5g per 100g. Consider the portion size and your overall diet." });
       }
       const foundAllergens = allergens.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
@@ -538,24 +709,28 @@
       const highCount = findings.filter((item) => item.level === "high").length;
       const mediumCount = findings.filter((item) => item.level === "medium").length;
       const score = Math.max(0, Math.min(100, 100 - highCount * 20 - mediumCount * 12 - findings.filter((item) => item.level === "low").length * 5));
-      const grade = score >= 85 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : score >= 35 ? "D" : "E";
-      return { ...product, nutrition, findings, score, grade };
+      const officialGrade = /^[A-E]$/i.test(product.officialGrade || "") ? product.officialGrade.toUpperCase() : null;
+      const grade = officialGrade || (score >= 85 ? "A" : score >= 70 ? "B" : score >= 55 ? "C" : score >= 35 ? "D" : "E");
+      return { ...product, nutrition, nutritionComparable, findings, score: officialGrade ? null : score, grade, officialGrade };
     }
     function gradeClass(grade) {
       return grade === "C" ? "grade-c" : grade === "D" ? "grade-d" : grade === "E" ? "grade-e" : "";
     }
     function showReport(product, { save = true } = {}) {
       const result = analyze(product);
-      byId("report-empty").hidden = true;
+      hideReportViews();
       byId("report-content").hidden = false;
+      byId("report-title").textContent = "Your product insight";
       byId("product-name").textContent = result.name || "Scanned product";
       byId("product-source").textContent = result.source || "Ingredient list analyzed locally";
       byId("grade-letter").textContent = result.grade;
+      byId("grade-caption").textContent = result.officialGrade ? "OFF score" : "Grade";
       const grade = byId("product-grade");
       grade.className = `grade ${gradeClass(result.grade)}`.trim();
       grade.setAttribute("aria-label", `Grade ${result.grade}`);
-      byId("score-copy").textContent = `${result.score} / 100`;
-      byId("score-fill").style.width = `${result.score}%`;
+      byId("score-row").hidden = result.officialGrade !== null;
+      byId("score-copy").textContent = result.score === null ? "" : `${result.score} / 100`;
+      byId("score-fill").style.width = result.score === null ? "0%" : `${result.score}%`;
       byId("score-fill").style.background = result.grade === "C" ? "#f5b545" : ["D", "E"].includes(result.grade) ? "#ef6b6b" : "#39c995";
       const guidance = byId("guidance");
       const highCount = result.findings.filter((item) => item.level === "high").length;
@@ -571,9 +746,9 @@
       }
       const { sugar, sodium, satfat } = result.nutrition;
       const metrics = [
-        ["metric-sugar", sugar, "g", 1, typeof sugar === "number" ? sugar >= 10 ? "bad" : sugar >= 5 ? "warn" : "good" : ""],
-        ["metric-sodium", sodium, "mg", 0, typeof sodium === "number" ? sodium >= 600 ? "bad" : sodium >= 300 ? "warn" : "good" : ""],
-        ["metric-fat", satfat, "g", 1, typeof satfat === "number" ? satfat >= 5 ? "bad" : satfat >= 2 ? "warn" : "good" : ""]
+        ["metric-sugar", sugar, "g", 1, result.nutritionComparable && typeof sugar === "number" ? sugar >= 10 ? "bad" : sugar >= 5 ? "warn" : "good" : ""],
+        ["metric-sodium", sodium, "mg", 0, result.nutritionComparable && typeof sodium === "number" ? sodium >= 600 ? "bad" : sodium >= 300 ? "warn" : "good" : ""],
+        ["metric-fat", satfat, "g", 1, result.nutritionComparable && typeof satfat === "number" ? satfat >= 5 ? "bad" : satfat >= 2 ? "warn" : "good" : ""]
       ];
       metrics.forEach(([id, value, unit, decimals, color]) => {
         const node = byId(id);
@@ -608,6 +783,9 @@
           list.append(item);
         });
       }
+      const ocrPanel = byId("ocr-panel");
+      ocrPanel.hidden = !result.ocrText;
+      if (result.ocrText) renderHighlightedText(result.ocrText);
       if (save) saveHistory(result);
       setStatus(`Insight ready for ${result.name || "your product"}.`, "success");
       return result;
@@ -627,7 +805,8 @@
         const entry = {
           name: result.name || "Scanned product", grade: result.grade,
           ingredients: result.ingredients, nutrition: result.nutrition,
-          source: result.source, at: Date.now()
+          source: result.source, officialGrade: result.officialGrade,
+          nutritionBasis: result.nutritionBasis, at: Date.now()
         };
         const entries = [entry, ...readHistory().filter((item) => item.name !== entry.name)].slice(0, 8);
         localStorage.setItem("scanlens-history-v1", JSON.stringify(entries));
@@ -690,6 +869,7 @@
       byId("camera-video").srcObject = null;
       byId("camera-video").classList.remove("active");
       byId("fallback-reader").classList.remove("active");
+      byId("capture-button").hidden = true;
       if (html5Scanner) {
         const scanner = html5Scanner;
         html5Scanner = null;
@@ -698,20 +878,22 @@
       byId("camera-button-label").textContent = "Open camera";
       setScanningVisual(false);
     }
-    async function lookupBarcode(code) {
+    async function lookupBarcode(decoded) {
       if (scanLocked) return;
       scanLocked = true;
       stopCamera();
+      const { code, format } = decoded;
       byId("preview-placeholder").hidden = false;
-      setStatus(`Barcode ${code} found. Looking up product details…`, "neutral");
+      setStatus(`${format} ${code} detected. Looking up Open Food Facts…`, "neutral");
+      const controller = new AbortController();
+      const lookupTimeout = window.setTimeout(() => controller.abort(), 12000);
       try {
-        const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,ingredients_text,nutriments`, { headers: { Accept: "application/json" } });
+        const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,ingredients_text,nutriments,nutriscore_grade,nutrition_grade_fr`, { headers: { Accept: "application/json" }, signal: controller.signal });
         if (!response.ok) throw new Error(`Product lookup returned ${response.status}`);
         const data = await response.json();
         const item = data.product;
         if (!item || data.status !== 1) {
-          setStatus(`Barcode ${code} was read, but no matching product was found. Paste its ingredients below.`, "error");
-          byId("ingredients-input").focus();
+          showBarcodeResult(code, format, "No matching product was found in Open Food Facts. Scan the back ingredient panel for an on-device label analysis, or try again when you have a connection.", "No product match found");
           return;
         }
         const nutrients = item.nutriments || {};
@@ -720,15 +902,26 @@
           const parsed = Number(value);
           return Number.isFinite(parsed) ? parsed * multiplier : null;
         };
+        const nutrition = {
+          sugar: nutrientValue(nutrients.sugars_100g),
+          sodium: nutrientValue(nutrients.sodium_100g, 1000) ?? nutrientValue(nutrients.salt_100g, 393),
+          satfat: nutrientValue(nutrients["saturated-fat_100g"])
+        };
+        const name = [item.product_name, item.brands].filter(Boolean).join(" · ");
+        const officialGrade = String(item.nutriscore_grade || item.nutrition_grade_fr || "").toUpperCase();
+        const source = `Open Food Facts · ${format} ${code}${/^[A-E]$/.test(officialGrade) ? ` · Nutri-Score ${officialGrade}` : ""}`;
+        const ingredients = String(item.ingredients_text || "").trim();
+        const hasNutrition = Object.values(nutrition).some((value) => typeof value === "number" && Number.isFinite(value));
+        if (!ingredients && !hasNutrition) {
+          showBarcodeResult(code, format, `Open Food Facts has a product entry${name ? ` for ${name}` : ""}, but no ingredient list or nutrition values to assess. Scan the back ingredient panel for an on-device label analysis.`, name || "Product details unavailable");
+          return;
+        }
         const product = {
-          name: [item.product_name, item.brands].filter(Boolean).join(" · ") || "Barcode product",
-          source: "Open Food Facts · Public product data",
-          ingredients: item.ingredients_text || "",
-          nutrition: {
-            sugar: nutrientValue(nutrients.sugars_100g),
-            sodium: nutrientValue(nutrients.sodium_100g, 1000) ?? nutrientValue(nutrients.salt_100g, 393),
-            satfat: nutrientValue(nutrients["saturated-fat_100g"])
-          }
+          name: name || "Product name unavailable",
+          source,
+          officialGrade,
+          ingredients,
+          nutrition
         };
         byId("ingredients-input").value = product.ingredients;
         resetNutrition();
@@ -736,10 +929,11 @@
         byId("sodium-input").value = product.nutrition.sodium === null ? "" : Math.round(product.nutrition.sodium);
         byId("satfat-input").value = product.nutrition.satfat ?? "";
         showReport(product);
-        setStatus("Product details loaded from the public barcode database.", "success");
+        setStatus(`Product details loaded from Open Food Facts for ${format} ${code}.`, "success");
       } catch (error) {
-        setStatus("Barcode read, but the product lookup failed. Check your connection or paste the ingredient list.", "error");
+        showBarcodeResult(code, format, "Open Food Facts could not be reached. The code is real, but no product or health grade was invented. Check your connection or scan the back ingredient panel.", "Product lookup unavailable");
       } finally {
+        window.clearTimeout(lookupTimeout);
         scanLocked = false;
       }
     }
@@ -748,7 +942,7 @@
       if (!window.BarcodeDetector) return;
       try {
         const supported = await window.BarcodeDetector.getSupportedFormats();
-        const formats = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf"].filter((format) => supported.includes(format));
+        const formats = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "qr_code"].filter((format) => supported.includes(format));
         if (!formats.length) throw new Error("No supported retail barcode formats.");
         const detector = new window.BarcodeDetector({ formats });
         const scanFrame = async () => {
@@ -757,10 +951,14 @@
             barcodeBusy = true;
             try {
               const codes = await detector.detect(video);
-              if (codes.length && codes[0].rawValue) {
-                await lookupBarcode(codes[0].rawValue);
-                barcodeBusy = false;
-                return;
+              for (const detected of codes) {
+                const decoded = normalizeBarcode(detected.rawValue, detected.format);
+                if (decoded) {
+                  await lookupBarcode(decoded);
+                  barcodeBusy = false;
+                  return;
+                }
+                if (detected.format === "qr_code") setStatus("QR code detected. Point the camera at the product’s numeric barcode instead.", "neutral");
               }
             } catch (error) {
               setStatus("The camera is active, but barcode detection is unavailable. Try uploading a label.", "error");
@@ -797,14 +995,24 @@
       reader.classList.add("active");
       try {
         if (!window.Html5Qrcode) await loadScript("https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js");
-        html5Scanner = new window.Html5Qrcode("fallback-reader", { verbose: false });
+        const supported = window.Html5QrcodeSupportedFormats;
+        const requestedFormats = [supported.EAN_13, supported.EAN_8, supported.UPC_A, supported.UPC_E, supported.CODE_128, supported.QR_CODE].filter((format) => format !== undefined);
+        html5Scanner = new window.Html5Qrcode("fallback-reader", { verbose: false, formatsToSupport: requestedFormats });
         await html5Scanner.start(
           { facingMode: "environment" },
-          { fps: 10, qrbox: (width, height) => ({ width: Math.round(width * .78), height: Math.round(height * .55) }), formatsToSupport: [window.Html5QrcodeSupportedFormats.EAN_13, window.Html5QrcodeSupportedFormats.EAN_8, window.Html5QrcodeSupportedFormats.UPC_A, window.Html5QrcodeSupportedFormats.UPC_E, window.Html5QrcodeSupportedFormats.CODE_128] },
-          (code) => lookupBarcode(code),
+          { fps: 10, qrbox: (width, height) => ({ width: Math.round(width * .78), height: Math.round(height * .55) }), formatsToSupport: requestedFormats },
+          (code, decodedResult) => {
+            const detectedFormat = decodedResult && decodedResult.result && decodedResult.result.format
+              ? decodedResult.result.format.formatName
+              : "";
+            const normalized = normalizeBarcode(code, detectedFormat);
+            if (normalized) lookupBarcode(normalized);
+            else if (detectedFormat === "QR_CODE") setStatus("QR code detected. Point the camera at the product’s numeric barcode instead.", "neutral");
+          },
           () => {}
         );
         byId("camera-button-label").textContent = "Close camera";
+        byId("capture-button").hidden = false;
         setStatus("Camera ready. Hold a barcode inside the frame.", "success");
       } catch (error) {
         stopCamera();
@@ -824,6 +1032,7 @@
         video.classList.add("active");
         byId("preview-placeholder").hidden = true;
         byId("camera-button-label").textContent = "Close camera";
+        byId("capture-button").hidden = false;
         byId("photo-preview").classList.remove("active");
         byId("preview").classList.add("is-scanning");
         if ("BarcodeDetector" in window) {
@@ -838,6 +1047,86 @@
         setStatus(error.name === "NotAllowedError" ? "Camera permission was declined. Upload a label or try a sample instead." : "Could not open the camera. Upload a label or try a sample instead.", "error");
       }
     }
+    async function decodeImageBarcode(file) {
+      const formats = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "qr_code"];
+      let sawQr = false;
+      if ("BarcodeDetector" in window) {
+        try {
+          const supported = await window.BarcodeDetector.getSupportedFormats();
+          const detector = new window.BarcodeDetector({ formats: formats.filter((format) => supported.includes(format)) });
+          const bitmap = await createImageBitmap(file);
+          try {
+            const detected = await detector.detect(bitmap);
+            for (const result of detected) {
+              const normalized = normalizeBarcode(result.rawValue, result.format);
+              if (normalized) return { barcode: normalized, sawQr };
+              if (result.format === "qr_code") sawQr = true;
+            }
+          } finally {
+            bitmap.close();
+          }
+        } catch (error) {
+          // Use the CDN decoder when the native image detector is unsupported.
+        }
+      }
+      try {
+        if (!window.Html5Qrcode) await loadScript("https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js");
+        const supported = window.Html5QrcodeSupportedFormats;
+        const formatsToSupport = [supported.EAN_13, supported.EAN_8, supported.UPC_A, supported.UPC_E, supported.CODE_128, supported.QR_CODE].filter((format) => format !== undefined);
+        const scanner = new window.Html5Qrcode("fallback-reader", { verbose: false, formatsToSupport });
+        try {
+          if (typeof scanner.scanFileV2 === "function") {
+            const result = await scanner.scanFileV2(file, false);
+            const format = result && result.result && result.result.format ? result.result.format.formatName : "";
+            const normalized = normalizeBarcode(result && result.decodedText, format);
+            if (normalized) return { barcode: normalized, sawQr };
+            if (format === "QR_CODE") sawQr = true;
+          }
+        } finally {
+          scanner.clear();
+        }
+      } catch (error) {
+        // OCR remains the validation path when barcode decoding is unavailable.
+      }
+      return { barcode: null, sawQr };
+    }
+    async function preprocessForOcr(file) {
+      let image;
+      let objectUrl = "";
+      if ("createImageBitmap" in window) image = await createImageBitmap(file);
+      else {
+        image = new Image();
+        objectUrl = URL.createObjectURL(file);
+        image.src = objectUrl;
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(new Error("Could not read the selected image."));
+        });
+      }
+      try {
+        const scale = Math.min(1, 2400 / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("Image preprocessing is unavailable.");
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+        const contrast = 1.35;
+        for (let index = 0; index < pixels.data.length; index += 4) {
+          const gray = pixels.data[index] * .299 + pixels.data[index + 1] * .587 + pixels.data[index + 2] * .114;
+          const enhanced = Math.max(0, Math.min(255, (gray - 128) * contrast + 128));
+          pixels.data[index] = enhanced;
+          pixels.data[index + 1] = enhanced;
+          pixels.data[index + 2] = enhanced;
+        }
+        context.putImageData(pixels, 0, 0);
+        return canvas;
+      } finally {
+        if (typeof image.close === "function") image.close();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }
+    }
     async function readImage(file) {
       if (!file) return;
       const allowed = ["image/jpeg", "image/png", "image/webp"];
@@ -850,34 +1139,73 @@
         return;
       }
       stopCamera();
+      hideReportViews();
+      byId("report-empty").hidden = false;
+      byId("report-title").textContent = "Checking your photo";
       if (activePhotoUrl) URL.revokeObjectURL(activePhotoUrl);
       activePhotoUrl = URL.createObjectURL(file);
       const image = byId("photo-preview");
       image.src = activePhotoUrl;
       image.classList.add("active");
       byId("preview-placeholder").hidden = true;
-      setStatus("Preparing local text recognition…", "neutral");
+      setStatus("Checking for a real product barcode…", "neutral");
       byId("analyze-button").disabled = true;
       try {
+        const { barcode, sawQr } = await decodeImageBarcode(file);
+        if (barcode) {
+          await lookupBarcode(barcode);
+          return;
+        }
         if (!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
-        const result = await window.Tesseract.recognize(file, "eng", {
+        setStatus("No retail barcode found. Reading the label on this device…", "neutral");
+        const processed = await preprocessForOcr(file);
+        const result = await window.Tesseract.recognize(processed, "eng", {
           logger: (event) => {
             if (event.status === "recognizing text") setStatus(`Reading label locally… ${Math.round((event.progress || 0) * 100)}%`, "neutral");
           }
         });
         const text = (result.data.text || "").trim();
-        if (!text) {
-          setStatus("No clear text found. Try a sharper, well-lit photo or paste the ingredients.", "error");
+        const validation = validateLabelText(text);
+        if (!validation.valid) {
+          showValidationState();
+          if (sawQr) setStatus("A QR code was found, but no retail product barcode or nutrition label was detected.", "error");
           return;
         }
         byId("ingredients-input").value = text;
-        setStatus("Label text extracted on this device. Review it, then analyze.", "success");
+        const product = {
+          name: "Scanned ingredient label",
+          source: `Photo OCR · ${validation.matched.length} label terms recognized locally`,
+          ingredients: text,
+          nutrition: extractOcrNutrition(text),
+          nutritionBasis: /\bper\s*100\s*(?:g|ml)\b/i.test(text) ? "per-100" : "unknown",
+          ocrText: text.slice(0, 4000)
+        };
+        showReport(product);
         byId("ingredients-input").focus();
       } catch (error) {
-        setStatus("Local text recognition could not load. Check your connection, then paste the ingredients instead.", "error");
+        setStatus("We couldn’t verify a barcode or read this image. Try a sharper label photo, or paste its text instead.", "error");
       } finally {
         byId("analyze-button").disabled = false;
       }
+    }
+    async function captureLabel() {
+      const video = byId("camera-video").classList.contains("active")
+        ? byId("camera-video")
+        : byId("fallback-reader").querySelector("video");
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        setStatus("Wait for the camera preview, then capture the product label.", "error");
+        return;
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", .92));
+      if (!blob) {
+        setStatus("Could not capture that frame. Try again or upload a label photo.", "error");
+        return;
+      }
+      await readImage(new File([blob], "camera-label.jpg", { type: "image/jpeg" }));
     }
     function analyzeInput(name = "Pasted ingredient label", source = "Ingredient list analyzed locally") {
       const ingredients = byId("ingredients-input").value.trim();
@@ -915,8 +1243,17 @@
       }, 520);
     }
     byId("camera-button").addEventListener("click", startCamera);
+    byId("capture-button").addEventListener("click", captureLabel);
     byId("upload-button").addEventListener("click", () => byId("image-input").click());
-    byId("image-input").addEventListener("change", (event) => readImage(event.target.files[0]));
+    byId("image-input").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      readImage(file);
+    });
+    byId("try-another-photo").addEventListener("click", () => byId("image-input").click());
+    byId("barcode-upload").addEventListener("click", () => byId("image-input").click());
+    byId("validation-sample").addEventListener("click", () => loadSample("noodles"));
+    byId("barcode-sample").addEventListener("click", () => loadSample("noodles"));
     document.querySelectorAll("[data-sample]").forEach((button) => button.addEventListener("click", () => loadSample(button.dataset.sample)));
     byId("analyze-button").addEventListener("click", () => analyzeInput());
     byId("nutrition-toggle").addEventListener("click", () => {

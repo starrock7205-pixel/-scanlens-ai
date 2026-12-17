@@ -5,7 +5,10 @@ A keyless, static product-label scanner hosted on GitHub Pages. Ingredient analy
 ## Features
 
 - Read retail barcodes with the native `BarcodeDetector` API or an `html5-qrcode` browser fallback.
-- Upload JPG, PNG, or WebP ingredient photos for local Tesseract.js text recognition.
+- Capture or upload JPG, PNG, or WebP label photos. Barcode decoding runs before local, grayscale-and-contrast-enhanced Tesseract.js OCR.
+- Reject general photos unless a real supported retail barcode is decoded or OCR recognizes at least two product-label terms.
+- Show the exact decoded barcode when Open Food Facts has no match or cannot be reached; no product grade is generated for an unknown barcode.
+- Show OCR text and highlight recognized ingredient, nutrition, and allergen terms alongside the local analysis.
 - Analyze ingredient lists and optional nutrition facts locally for common additives, high sugar or sodium, saturated fats, and allergen terms.
 - Try the packaged masala noodles, cola, and whole rolled oats samples without camera access.
 - Reopen or clear recent scans saved in local storage.
